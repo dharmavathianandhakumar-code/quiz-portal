@@ -1,0 +1,1 @@
+showCertificate("Anjali"); // Replace with dynamic candidate name

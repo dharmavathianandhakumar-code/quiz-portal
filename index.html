@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>KR Arts and Science College - Quiz</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+font-family:Arial;
+margin:0;
+padding:0;
+text-align:center;
+background:linear-gradient(135deg,#ffc1e3,#d5a6ff);
+}
+header{
+background:linear-gradient(90deg,#ff9ecf,#b266ff);
+color:white;
+padding:18px;
+font-size:24px;
+}
+.timer{font-weight:bold;}
+.container{
+background:#fff0f8;
+width:50%;
+margin:40px auto;
+padding:25px;
+border-radius:20px;
+box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+button{
+padding:10px 20px;
+margin-top:15px;
+border:none;
+border-radius:25px;
+background:linear-gradient(90deg,#ffb6d9,#c084fc);
+color:white;
+cursor:pointer;
+}
+.option-btn{
+display:block;
+width:100%;
+margin:10px 0;
+}
+input{
+padding:10px;
+width:80%;
+margin:10px 0;
+border-radius:25px;
+border:1px solid #e0b3ff;
+text-align:center;
+}
+#confettiCanvas{
+position:fixed;
+top:0;
+left:0;
+pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+KR Arts and Science College
+<div class="timer" id="timer">Time Left: 10:00</div>
+</header>
+
+<div class="container" id="startPage">
+<h2>Enter Your Details</h2>
+<input type="text" id="name" placeholder="Enter Name"><br>
+<input type="text" id="dept" placeholder="Enter Department"><br>
+<button onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div class="container" id="quizPage" style="display:none;">
+<h2 id="question"></h2>
+<div id="options"></div>
+</div>
+
+<div class="container" id="resultPage" style="display:none;">
+<h2>Quiz Completed 🎉</h2>
+<p id="result"></p>
+<button onclick="goHome()">Reattempt Quiz</button>
+<button onclick="generateCertificate()">Download Certificate</button>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+let questions=[
+{question:"1. What does CPU stand for?",options:["Central Process Unit","Central Processing Unit","Computer Personal Unit","Central Processor Unit"],answer:1},
+{question:"2. Which language is used for web design?",options:["HTML","Python","C++","Java"],answer:0},
+{question:"3. What is RAM?",options:["Read Access Memory","Random Access Memory","Run Access Memory","None"],answer:1},
+{question:"4. Which is an operating system?",options:["Windows","Google","HTML","CPU"],answer:0},
+{question:"5. What does URL stand for?",options:["Uniform Resource Locator","Universal Resource Link","Uniform Read Link","None"],answer:0},
+{question:"6. Which is input device?",options:["Monitor","Keyboard","Speaker","Printer"],answer:1},
+{question:"7. JavaScript is used for?",options:["Styling","Structure","Interactivity","Database"],answer:2},
+{question:"8. Which is a database?",options:["MySQL","HTML","CSS","CPU"],answer:0},
+{question:"9. Full form of HTML?",options:["Hyper Text Markup Language","High Text Machine Language","Hyper Tool Markup Language","None"],answer:0},
+{question:"10. Which is storage device?",options:["Mouse","Keyboard","Hard Disk","Monitor"],answer:2}
+];
+
+let currentQuestion=0;
+let score=0;
+let timeLeft=600;
+let timerInterval;
+let userName="";
+
+function startQuiz(){
+let name=document.getElementById("name").value;
+let dept=document.getElementById("dept").value;
+if(name==""||dept==""){alert("Enter all details");return;}
+userName=name;
+document.getElementById("startPage").style.display="none";
+document.getElementById("quizPage").style.display="block";
+startTimer();
+loadQuestion();
+}
+
+function startTimer(){
+timerInterval=setInterval(function(){
+let minutes=Math.floor(timeLeft/60);
+let seconds=timeLeft%60;
+seconds=seconds<10?"0"+seconds:seconds;
+document.getElementById("timer").innerText="Time Left: "+minutes+":"+seconds;
+timeLeft--;
+if(timeLeft<0){clearInterval(timerInterval);showResult();}
+},1000);
+}
+
+function loadQuestion(){
+let q=questions[currentQuestion];
+document.getElementById("question").innerText=q.question;
+let optionsHTML="";
+q.options.forEach((option,index)=>{
+optionsHTML+=`<button class="option-btn" onclick="checkAnswer(${index})">${option}</button>`;
+});
+document.getElementById("options").innerHTML=optionsHTML;
+}
+
+function checkAnswer(selected){
+if(selected===questions[currentQuestion].answer){score++;}
+currentQuestion++;
+if(currentQuestion<questions.length){
+loadQuestion();
+}else{
+clearInterval(timerInterval);
+showResult();
+}
+}
+
+function showResult(){
+document.getElementById("quizPage").style.display="none";
+document.getElementById("resultPage").style.display="block";
+let percentage=(score/questions.length)*100;
+let grade="";
+if(percentage>=90)grade="A Grade";
+else if(percentage>=75)grade="B Grade";
+else if(percentage>=50)grade="C Grade";
+else grade="Fail";
+document.getElementById("result").innerHTML=
+"<b>Name:</b> "+userName+"<br><br>"+
+"Score: "+score+"/10 <br> Percentage: "+
+percentage.toFixed(2)+"% <br> Grade: "+grade;
+startConfetti();
+}
+
+function goHome(){
+clearInterval(timerInterval);
+currentQuestion=0;
+score=0;
+timeLeft=600;
+document.getElementById("quizPage").style.display="none";
+document.getElementById("resultPage").style.display="none";
+document.getElementById("startPage").style.display="block";
+document.getElementById("name").value="";
+document.getElementById("dept").value="";
+document.getElementById("timer").innerText="Time Left: 10:00";
+const canvas=document.getElementById("confettiCanvas");
+const ctx=canvas.getContext("2d");
+ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function generateCertificate(){
+if(score < 5){
+alert("Certificate only for Pass students!");
+return;
+}
+const { jsPDF } = window.jspdf;
+const doc = new jsPDF();
+let percentage=(score/questions.length)*100;
+let grade="";
+if(percentage>=90)grade="A Grade";
+else if(percentage>=75)grade="B Grade";
+else if(percentage>=50)grade="C Grade";
+else grade="Fail";
+let today = new Date().toLocaleDateString();
+doc.setFontSize(22);
+doc.text("KR Arts and Science College", 40, 30);
+doc.setFontSize(18);
+doc.text("Certificate of Achievement", 60, 50);
+doc.setFontSize(14);
+doc.text("This is to certify that", 80, 70);
+doc.setFontSize(18);
+doc.text(userName, 85, 85);
+doc.setFontSize(14);
+doc.text("has successfully completed the Quiz.", 55, 100);
+doc.text("Score: " + score + "/10", 20, 120);
+doc.text("Grade: " + grade, 20, 130);
+doc.text("Date: " + today, 20, 140);
+doc.save(userName + "_Certificate.pdf");
+}
+
+function startConfetti(){
+const canvas=document.getElementById("confettiCanvas");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+let pieces=[];
+for(let i=0;i<150;i++){
+pieces.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height-canvas.height,
+size:Math.random()*8+4,
+speed:Math.random()*3+2,
+color:`hsl(${Math.random()*360},100%,50%)`
+});
+}
+function update(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+pieces.forEach(p=>{
+p.y+=p.speed;
+ctx.fillStyle=p.color;
+ctx.fillRect(p.x,p.y,p.size,p.size);
+if(p.y>canvas.height){p.y=-10;}
+});
+requestAnimationFrame(update);
+}
+update();
+}
+</script>
+<!-- Certificate Section -->
+<div id="certificate-container" style="display:none; text-align:center; margin-top:30px;">
+  <div class="certificate" style="width:700px; margin:0 auto; border:5px solid #0a1d4f; padding:30px; box-shadow:0 5px 20px rgba(0,0,0,0.2); font-family:'Times New Roman', serif;">
+    <div style="background:#0a1d4f; color:white; padding:15px 0; font-size:28px; font-weight:bold; border-radius:5px; margin-bottom:20px;">CERTIFICATE OF APPRECIATION</div>
+    <div style="font-size:16px; margin-bottom:30px;">Proudly presented to</div>
+    <div id="cert-name" style="font-size:32px; font-style:italic; font-weight:bold; margin-bottom:20px;">Candidate's Name</div>
+    <div style="font-size:16px; color:#555; margin-bottom:30px; line-height:1.5;">
+      For successfully completing the quiz and showing excellent performance.
+    </div>
+    <div style="margin-bottom:30px;">
+      <div style="display:inline-block; background:gold; color:#0a1d4f; padding:15px 30px; border-radius:50%; border:2px solid #0a1d4f; font-weight:bold;">BEST AWARD</div>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:16px; padding:0 40px;">
+      <div id="cert-date">Date</div>
+      <div id="cert-signature">Signature</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Function to show certificate
+  function showCertificate(candidateName) {
+    document.getElementById('certificate-container').style.display = 'block';
+    document.getElementById('cert-name').innerText = candidateName || "Candidate's Name";
+    
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString();
+    document.getElementById('cert-date').innerText = formattedDate;
+    
+    document.getElementById('cert-signature').innerText = "Quiz Organizer";
+  }
+</script>
+</body>
+</html>
